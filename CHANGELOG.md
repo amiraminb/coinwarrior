@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `coinw -f` opens fzf to look up past purchases by note and see their saved categories.
+
 ## [0.3.0] - 2026-11-05
 
 ### Added

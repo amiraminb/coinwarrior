@@ -22,15 +22,28 @@ func init() {
 
 var version = "dev"
 
-var rootCmd = &cobra.Command{
-	Use:     "coinw",
-	Short:   "Coinwarrior CLI",
-	Version: version,
-	// main already prints the error, so silence cobra's duplicate error line; also
-	// suppress the usage dump on failure so the message isn't buried in a help wall
-	// (users reach usage via --help).
-	SilenceErrors: true,
-	SilenceUsage:  true,
+var rootCmd = newRootCommand()
+
+func newRootCommand() *cobra.Command {
+	var find bool
+	cmd := &cobra.Command{
+		Use:     "coinw",
+		Short:   "Coinwarrior CLI",
+		Version: version,
+		// main already prints the error, so silence cobra's duplicate error line; also
+		// suppress the usage dump on failure so the message isn't buried in a help wall
+		// (users reach usage via --help).
+		SilenceErrors: true,
+		SilenceUsage:  true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if find {
+				return findTransactions(cmd)
+			}
+			return cmd.Help()
+		},
+	}
+	cmd.Flags().BoolVarP(&find, "find", "f", false, "Fuzzy-search saved transactions with fzf")
+	return cmd
 }
 
 func Execute() error {

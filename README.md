@@ -5,6 +5,7 @@ Local-first CLI tool for tracking personal finances.
 ## Current Features
 
 - Transaction entry with flags and interactive prompts for missing fields: `coinw add`
+- Fuzzy search across saved transactions: `coinw -f`
 - Future-value calculator: `coinw future <value>`
 - Interactive CSV import: `coinw import <file.csv>`
 - Duplicate warning on `add` and `import` when a transaction matches an existing
@@ -110,6 +111,22 @@ trigger the warning.
 
 After saving, `coinw add` shows the amount's projected value after 5, 10, 15,
 and 20 years at 5% annual compound interest.
+
+- Look up the category you used for a past purchase:
+
+```bash
+coinw -f
+```
+
+Type part of an item’s note, such as `cndtnr` for “conditioner”. The picker
+searches all saved transactions and shows the category first in each match:
+
+```text
+Personal Care | Hair conditioner | 2026-05-21
+```
+
+Press Enter to print the selected row, or Esc to close the picker.
+`-f` (also `--find`) requires [fzf](https://github.com/junegunn/fzf) on your `PATH`.
 
 - Calculate the future value of an amount:
 

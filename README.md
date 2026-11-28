@@ -17,7 +17,7 @@ Local-first CLI tool for tracking personal finances.
 - Monthly overall and category budgets with independent rollover: `coinw budget`
 - Recurring transactions with flags and TUI fallback: `coinw recurring list|add|edit|delete|generate`
 - Account balances report: `coinw report account`
-- Range overview report: `coinw report overview [category] <range>`
+- Range overview report: `coinw overview [category] <range>` (also `coinw report overview`)
 - Transactions report: `coinw report transactions [category] <range>`
 
 ## Installation
@@ -52,6 +52,26 @@ make build
 ```
 
 If `~/.local/bin` is not on your `PATH`, either add it or run with the full path: `~/.local/bin/coinw <command>`.
+
+### Tab completion
+
+In **zsh**, run the following to enable completion now. Add the same lines to
+`~/.zshrc` to enable it in new terminals:
+
+```zsh
+if ! (( $+functions[compdef] )); then autoload -Uz compinit && compinit; fi
+source <(coinw completion zsh)
+```
+
+In **Bash** (with `bash-completion` loaded), use `source <(coinw completion bash)`.
+In **fish**, use `coinw completion fish | source`. For persistent setup instructions
+for your shell, run `coinw completion <shell> --help`.
+
+Type `coinw ov` and press **Tab** to finish `overview`. Then type a **space**
+and press **Tab** to see saved categories and ranges like `today`, `month`, and
+`year`. After a category, Tab suggests just ranges. For example, if you have a
+category named `Groceries`, `coinw overview Groceries las` followed by Tab offers
+`lastweek`, `lastmonth`, and `lastyear`. Type `--` and press Tab to see flags.
 
 ## Quick Start
 
@@ -266,7 +286,7 @@ Edits with flags update only supplied fields. Omit the ID to pick a rule, or
 omit the flags to open its edit form. Deleting by ID is immediate and keeps
 previously generated transactions.
 
-Every command warns on stderr when recurring transactions have not been generated
+Ordinary commands warn on stderr when recurring transactions have not been generated
 through the current month. This check only reads the schedule. Run
 `coinw recurring generate` to catch up; repeating generation does not duplicate
 transactions. A month's occurrences are due for generation as soon as that month

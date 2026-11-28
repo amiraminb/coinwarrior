@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"os"
 	"time"
 
 	"github.com/amiraminb/coinwarrior/internal/repository"
@@ -47,6 +48,13 @@ func newRootCommand() *cobra.Command {
 }
 
 func Execute() error {
+	// Shell startup and Tab presses shouldn't scan the ledger or print reminders.
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "completion", cobra.ShellCompRequestCmd, cobra.ShellCompNoDescRequestCmd:
+			return rootCmd.Execute()
+		}
+	}
 	// Check before Cobra dispatch so help and other commands also get the reminder.
 	now := time.Now()
 	pending, err := svc.PendingRecurringTransactionCount(now)

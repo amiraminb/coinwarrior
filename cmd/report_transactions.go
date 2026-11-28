@@ -28,7 +28,7 @@ are excluded from a category-filtered listing, matching 'report overview'.`,
   coinw report transactions Groceries month
   coinw report transactions groceries 2026-04-01..2026-04-30`,
 	Args:              cobra.RangeArgs(1, 2),
-	ValidArgsFunction: completeTransactionsArgs,
+	ValidArgsFunction: completeReportArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		rangeArg := args[len(args)-1]
 		start, end, err := daterange.Resolve(rangeArg, time.Now())
@@ -144,16 +144,16 @@ func transactionSpendingByCurrency(transactions []model.Transaction) map[string]
 	return spending
 }
 
-func completeTransactionsArgs(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
-	if len(args) == 0 {
-		categories, err := svc.LoadCategories()
-		if err != nil {
-			return nil, cobra.ShellCompDirectiveError
-		}
+func completeReportArgs(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
+	switch len(args) {
+	case 0:
+		// Named ranges are available even if the categories file can't be read.
+		categories, _ := svc.LoadCategories()
 		return append(categories, daterange.Names()...), cobra.ShellCompDirectiveNoFileComp
-	}
-	if len(args) == 1 {
-		return daterange.Names(), cobra.ShellCompDirectiveNoFileComp
+	case 1:
+		if _, err := svc.ResolveCategory(args[0]); err == nil {
+			return daterange.Names(), cobra.ShellCompDirectiveNoFileComp
+		}
 	}
 	return nil, cobra.ShellCompDirectiveNoFileComp
 }

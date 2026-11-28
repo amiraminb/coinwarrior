@@ -46,10 +46,13 @@ Subcommands:
 	},
 }
 
-var reportOverviewCmd = &cobra.Command{
-	Use:   "overview [category] <range>",
-	Short: "Show the category breakdown, budget, and totals for a range",
-	Long: `Show the category breakdown, budget, and totals for a range.
+var reportOverviewCmd = newOverviewCommand()
+
+func newOverviewCommand() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "overview [category] <range>",
+		Short: "Show the category breakdown, budget, and totals for a range",
+		Long: `Show the category breakdown, budget, and totals for a range.
 
 Prints per-category totals, an income/expense summary, and, when the range is
 exactly one calendar month, that month's budget. A range spanning more than one
@@ -61,58 +64,63 @@ When a category is given, every section covers only that category. It is matched
 case-insensitively against the saved categories, and transfers are excluded.
 
 Supported ranges: today, yesterday, week, lastweek, month, lastmonth, year, lastyear, or YYYY-MM-DD..YYYY-MM-DD.`,
-	Example: `  coinw report overview month
+		Example: `  coinw overview month
   coinw report overview Groceries year
-  coinw report overview year --verbose
-  coinw report overview Groceries year -v
+  coinw overview year --verbose
+  coinw overview Groceries year -v
   coinw report overview 2026-04-01..2026-04-30`,
-	Args:              cobra.RangeArgs(1, 2),
-	ValidArgsFunction: completeTransactionsArgs,
-	RunE: func(cmd *cobra.Command, args []string) error {
-		verbose, err := cmd.Flags().GetBool("verbose")
+		Args:              cobra.RangeArgs(1, 2),
+		ValidArgsFunction: completeReportArgs,
+		RunE:              runOverview,
+	}
+	cmd.Flags().BoolP("verbose", "v", false, "Include the per-month breakdown")
+	return cmd
+}
+
+func runOverview(cmd *cobra.Command, args []string) error {
+	verbose, err := cmd.Flags().GetBool("verbose")
+	if err != nil {
+		return err
+	}
+	start, end, err := daterange.Resolve(args[len(args)-1], time.Now())
+	if err != nil {
+		if len(args) == 1 {
+			return fmt.Errorf("%w (usage: %s)", err, cmd.UseLine())
+		}
+		return err
+	}
+
+	category := ""
+	if len(args) == 2 {
+		category, err = svc.ResolveCategory(args[0])
 		if err != nil {
 			return err
 		}
-		start, end, err := daterange.Resolve(args[len(args)-1], time.Now())
-		if err != nil {
-			if len(args) == 1 {
-				return fmt.Errorf("%w (usage: coinw report overview [category] <range>)", err)
-			}
-			return err
-		}
+	}
 
-		category := ""
-		if len(args) == 2 {
-			category, err = svc.ResolveCategory(args[0])
-			if err != nil {
-				return err
-			}
-		}
+	transactions, err := repo.LoadTransactions()
+	if err != nil {
+		return err
+	}
+	allTransactions := transactions
+	transactions = filterByCategory(transactions, category)
 
-		transactions, err := repo.LoadTransactions()
-		if err != nil {
-			return err
-		}
-		allTransactions := transactions
-		transactions = filterByCategory(transactions, category)
+	heading := fmt.Sprintf("overview %s..%s", start.Format("2006-01-02"), end.Format("2006-01-02"))
+	if category != "" {
+		heading = fmt.Sprintf("overview %s %s..%s", category, start.Format("2006-01-02"), end.Format("2006-01-02"))
+	}
+	fmt.Println(tui.HeaderStyle.Render(heading))
+	fmt.Println()
+	if err := printCategorySection(transactions, allTransactions, start, end, time.Now(), category); err != nil {
+		return err
+	}
+	printSpendingFutureValue(transactions, start, end)
+	printMonthlyBarsSection(transactions, start, end)
+	if verbose {
+		printPerMonthSections(transactions, allTransactions, start, end, category)
+	}
 
-		heading := fmt.Sprintf("overview %s..%s", start.Format("2006-01-02"), end.Format("2006-01-02"))
-		if category != "" {
-			heading = fmt.Sprintf("overview %s %s..%s", category, start.Format("2006-01-02"), end.Format("2006-01-02"))
-		}
-		fmt.Println(tui.HeaderStyle.Render(heading))
-		fmt.Println()
-		if err := printCategorySection(transactions, allTransactions, start, end, time.Now(), category); err != nil {
-			return err
-		}
-		printSpendingFutureValue(transactions, start, end)
-		printMonthlyBarsSection(transactions, start, end)
-		if verbose {
-			printPerMonthSections(transactions, allTransactions, start, end, category)
-		}
-
-		return nil
-	},
+	return nil
 }
 
 var reportAccountCmd = &cobra.Command{
@@ -600,7 +608,7 @@ func formatPercent(part, total int64) string {
 }
 
 func init() {
-	reportOverviewCmd.Flags().BoolP("verbose", "v", false, "Include the per-month breakdown")
+	rootCmd.AddCommand(newOverviewCommand())
 	reportCmd.AddCommand(reportOverviewCmd)
 	reportCmd.AddCommand(reportAccountCmd)
 	reportCmd.AddCommand(reportTransactionsCmd)

@@ -105,7 +105,7 @@ func TestRecurringListSummarizesIncomeExpenseAndFutureValues(t *testing.T) {
 	for _, args := range [][]string{{"list"}, {"-l"}, {"--list"}} {
 		output := runRecurringCommand(t, args...)
 		summaryIndex := strings.Index(output, "Monthly Income / Expense Summary")
-		futureIndex := strings.Index(output, "Future Value of One Month's Totals (5% Annual Interest)")
+		futureIndex := strings.Index(output, "Future Value of One Month's Totals (8% Annual Interest)")
 		if summaryIndex < 0 || futureIndex < summaryIndex || strings.Index(output, "USD subscription") > summaryIndex {
 			t.Fatalf("list should end with totals, then future values:\n%s", output)
 		}
@@ -113,8 +113,8 @@ func TestRecurringListSummarizesIncomeExpenseAndFutureValues(t *testing.T) {
 		for _, want := range []string{
 			"CAD 500.00 150.00 350.00", "USD 0.00 20.00 -20.00",
 			"5 YEARS", "10 YEARS", "15 YEARS", "20 YEARS",
-			"CAD Income 500.00 638.14", "CAD Expense 150.00 191.44", "CAD Net 350.00 446.70",
-			"USD Expense 20.00 25.53", "USD Net -20.00 -25.53",
+			"CAD Income 500.00 734.66", "CAD Expense 150.00 220.40", "CAD Net 350.00 514.26",
+			"USD Expense 20.00 29.39", "USD Net -20.00 -29.39",
 		} {
 			if !strings.Contains(summary, want) {
 				t.Errorf("summary omitted %q:\n%s", want, output)

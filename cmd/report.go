@@ -64,10 +64,10 @@ When a category is given, every section covers only that category. It is matched
 case-insensitively against the saved categories, and transfers are excluded.
 
 Supported ranges: today, yesterday, week, lastweek, month, lastmonth, year, lastyear, or YYYY-MM-DD..YYYY-MM-DD.`,
-		Example: `  coinw overview month
+		Example: `  coinw report overview month
   coinw report overview Groceries year
-  coinw overview year --verbose
-  coinw overview Groceries year -v
+  coinw report overview year --verbose
+  coinw report overview Groceries year -v
   coinw report overview 2026-04-01..2026-04-30`,
 		Args:              cobra.RangeArgs(1, 2),
 		ValidArgsFunction: completeReportArgs,
@@ -649,7 +649,6 @@ func formatPercent(part, total int64) string {
 }
 
 func init() {
-	rootCmd.AddCommand(newOverviewCommand())
 	reportCmd.AddCommand(reportOverviewCmd)
 	reportCmd.AddCommand(reportAccountCmd)
 	reportCmd.AddCommand(reportTransactionsCmd)

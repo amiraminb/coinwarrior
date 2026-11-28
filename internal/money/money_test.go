@@ -112,10 +112,10 @@ func TestFutureValueMinor(t *testing.T) {
 		years int
 		want  int64
 	}{
-		{5, 12763},
-		{10, 16289},
-		{15, 20789},
-		{20, 26533},
+		{5, 14693},
+		{10, 21589},
+		{15, 31722},
+		{20, 46610},
 	}
 
 	for _, tc := range tests {
@@ -129,7 +129,7 @@ func TestFutureValueMinorPreservesZeroAndSupportsNegativeAmounts(t *testing.T) {
 	if got := FutureValueMinor(0, 20); got != 0 {
 		t.Errorf("FutureValueMinor(0, 20) = %d, want 0", got)
 	}
-	if got := FutureValueMinor(-10000, 10); got != -16289 {
-		t.Errorf("FutureValueMinor(-100.00, 10) = %d, want -16289", got)
+	if got := FutureValueMinor(-10000, 10); got != -21589 {
+		t.Errorf("FutureValueMinor(-100.00, 10) = %d, want -21589", got)
 	}
 }

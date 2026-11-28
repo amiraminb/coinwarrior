@@ -18,7 +18,7 @@ Local-first CLI tool for tracking personal finances.
 - Recurring transactions with flags and TUI fallback: `coinw recurring list|add|edit|delete|generate`
 - Monthly balance check-in for all accounts: `coinw account update-all`
 - Current and historical account balances: `coinw report account`
-- Range overview report: `coinw overview [category] <range>` (also `coinw report overview`)
+- Range overview report: `coinw report overview [category] <range>`
 - Transactions report: `coinw report transactions [category] <range>`
 
 ## Installation
@@ -68,10 +68,10 @@ In **Bash** (with `bash-completion` loaded), use `source <(coinw completion bash
 In **fish**, use `coinw completion fish | source`. For persistent setup instructions
 for your shell, run `coinw completion <shell> --help`.
 
-Type `coinw ov` and press **Tab** to finish `overview`. Then type a **space**
+Type `coinw report ov` and press **Tab** to finish `overview`. Then type a **space**
 and press **Tab** to see saved categories and ranges like `today`, `month`, and
 `year`. After a category, Tab suggests just ranges. For example, if you have a
-category named `Groceries`, `coinw overview Groceries las` followed by Tab offers
+category named `Groceries`, `coinw report overview Groceries las` followed by Tab offers
 `lastweek`, `lastmonth`, and `lastyear`. Type `--` and press Tab to see flags.
 
 ## Quick Start
@@ -131,7 +131,7 @@ the match, so `20.00 CAD` and `20.00 USD` on the same date and category both
 trigger the warning.
 
 After saving, `coinw add` shows the amount's projected value after 5, 10, 15,
-and 20 years at 5% annual compound interest.
+and 20 years at 8% annual compound interest.
 
 - Look up the category you used for a past purchase:
 
@@ -155,7 +155,7 @@ Press Enter to print the selected row, or Esc to close the picker.
 coinw future 100.00
 ```
 
-This shows the projected value after 5, 10, 15, and 20 years at 5% annual
+This shows the projected value after 5, 10, 15, and 20 years at 8% annual
 compound interest.
 
 - List transactions in a range:
@@ -176,7 +176,7 @@ valid categories rather than printing an empty table. Transfers are excluded
 from a category-filtered listing, matching `coinw report overview`, so the table
 and the summary below it always agree.
 
-The report also shows total spending projected at 5% annual compound interest
+The report also shows total spending projected at 8% annual compound interest
 after 5, 10, 15, and 20 years, grouped by currency. Income and transfers are not
 included in spending projections.
 
@@ -195,7 +195,7 @@ The chart and per-month breakdown omit months with no income or expense
 transactions matching the report. Each currency's chart shows only its active
 months, even when the range extends far into the future.
 
-The overview includes a range-level spending projection at 5% annual compound
+The overview includes a range-level spending projection at 8% annual compound
 interest for 5, 10, 15, and 20 years, grouped by currency.
 
 ```
@@ -291,7 +291,7 @@ coinw recurring generate            # generate through the current month
 
 The list ends with monthly income, expense, and net totals for all listed rules,
 grouped by currency and excluding transfers. A future-value table projects each
-of those one-month totals as a one-time amount at 5% annual compound interest
+of those one-month totals as a one-time amount at 8% annual compound interest
 over 5, 10, 15, and 20 years.
 
 Supply flags to add a rule directly, or prompt only for missing required fields:

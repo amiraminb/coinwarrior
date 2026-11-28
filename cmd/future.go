@@ -11,9 +11,9 @@ import (
 var futureCmd = &cobra.Command{
 	Use:   "future <value>",
 	Short: "Show a value's projected growth",
-	Long: `Project a one-time amount over 5, 10, 15, and 20 years at 5% annual
-compound interest: future value = amount × 1.05^years. Interest is reinvested
-each year, with no additional contributions; results are rounded to cents.`,
+	Long: fmt.Sprintf(`Project a one-time amount over 5, 10, 15, and 20 years at %d%% annual
+compound interest. Interest is reinvested each year, with no additional
+contributions; results are rounded to cents.`, money.FutureValueInterestPercent),
 	Args: cobra.ExactArgs(1),
 	Example: `  coinw future 100
   coinw future 1,250.00`,

@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 
+	"github.com/amiraminb/coinwarrior/internal/money"
 	"github.com/amiraminb/coinwarrior/internal/service"
 	"github.com/amiraminb/coinwarrior/internal/tui"
 	"github.com/spf13/cobra"
@@ -29,10 +30,10 @@ Use list (or -l/--list) to print rules with notes, monthly totals, and future va
 	cmd.Flags().BoolP("list", "l", false, "List recurring rules with notes")
 	cmd.AddCommand(&cobra.Command{
 		Use: "list", Short: "List recurring rules with notes", Args: cobra.NoArgs,
-		Long: `List all saved recurring rules with notes, followed by monthly income,
+		Long: fmt.Sprintf(`List all saved recurring rules with notes, followed by monthly income,
 expense, and net totals per currency. Transfers are excluded from totals.
-Future values project one month's listed totals as one-time amounts at 5%
-annual compound interest over 5, 10, 15, and 20 years.`,
+Future values project one month's listed totals as one-time amounts at %d%%
+annual compound interest over 5, 10, 15, and 20 years.`, money.FutureValueInterestPercent),
 		RunE: func(cmd *cobra.Command, args []string) error { return tui.RunRecurringList() },
 	})
 	add := &cobra.Command{

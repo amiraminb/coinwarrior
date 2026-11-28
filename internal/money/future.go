@@ -6,8 +6,8 @@ import (
 )
 
 const (
-	FutureValueInterestPercent = 5
-	interestNumerator          = 105
+	FutureValueInterestPercent = 8
+	interestNumerator          = interestDenominator + FutureValueInterestPercent
 	interestDenominator        = 100
 )
 
@@ -16,7 +16,7 @@ func FutureValueHorizons() []int {
 	return []int{5, 10, 15, 20}
 }
 
-// FutureValueMinor compounds an amount annually at 5%, rounding to the nearest
+// FutureValueMinor compounds an amount annually, rounding to the nearest
 // minor unit only after all years have been applied.
 func FutureValueMinor(amountMinor int64, years int) int64 {
 	if years <= 0 || amountMinor == 0 {

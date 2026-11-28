@@ -11,12 +11,12 @@ func TestRunFutureValuePrintsAllHorizons(t *testing.T) {
 	output := captureFutureValueOutput(t, "100.00")
 
 	for _, want := range []string{
-		"Future Value (5% Annual Interest)",
+		"Future Value (8% Annual Interest)",
 		"Starting value: 100.00",
-		"5 years: 127.63",
-		"10 years: 162.89",
-		"15 years: 207.89",
-		"20 years: 265.33",
+		"5 years: 146.93",
+		"10 years: 215.89",
+		"15 years: 317.22",
+		"20 years: 466.10",
 	} {
 		if !strings.Contains(output, want) {
 			t.Errorf("future output does not contain %q:\n%s", want, output)

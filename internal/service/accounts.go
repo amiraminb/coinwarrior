@@ -2,6 +2,7 @@ package service
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -53,12 +54,8 @@ func (s *Service) AddAccount(name, currency, openingBalanceInput string) (model.
 		}
 	}
 
-	account := model.Account{
-		Name:         accountName,
-		Currency:     cur,
-		BalanceMinor: balanceMinor,
-		UpdatedAt:    time.Now().UTC().Format(time.RFC3339),
-	}
+	account := model.Account{Name: accountName, Currency: cur}
+	recordBalance(&account, balanceMinor, time.Now())
 
 	accounts = append(accounts, account)
 	if err := s.repo.SaveAccounts(accounts); err != nil {
@@ -68,34 +65,55 @@ func (s *Service) AddAccount(name, currency, openingBalanceInput string) (model.
 	return account, nil
 }
 
-func (s *Service) UpdateAccountBalance(name, amountInput string) (model.Account, error) {
-	accountName := strings.TrimSpace(name)
-	if accountName == "" {
-		return model.Account{}, fmt.Errorf("account name is required")
-	}
+// Record manual balances only. Transaction deltas change the live balance
+// independently, so they never overwrite a balance entered for a statement.
+func recordBalance(account *model.Account, amount int64, now time.Time) {
+	account.BalanceMinor = amount
+	account.UpdatedAt = now.UTC().Format(time.RFC3339)
+	account.BalanceHistory = append(account.BalanceHistory, model.BalanceRecord{RecordedAt: now, BalanceMinor: amount})
+}
 
-	balanceMinor, err := money.Parse(amountInput)
+type AccountBalanceInput struct {
+	Name   string
+	Amount string
+}
+
+func (s *Service) UpdateAccountBalance(name, amountInput string) (model.Account, error) {
+	updated, err := s.UpdateAccountBalances([]AccountBalanceInput{{Name: name, Amount: amountInput}})
 	if err != nil {
 		return model.Account{}, err
 	}
+	return updated[0], nil
+}
 
+// UpdateAccountBalances saves the entire check-in in one accounts file write.
+func (s *Service) UpdateAccountBalances(inputs []AccountBalanceInput) ([]model.Account, error) {
 	accounts, err := s.repo.LoadAccounts()
 	if err != nil {
-		return model.Account{}, err
+		return nil, err
 	}
-
-	for i := range accounts {
-		if strings.EqualFold(accounts[i].Name, accountName) {
-			accounts[i].BalanceMinor = balanceMinor
-			accounts[i].UpdatedAt = time.Now().UTC().Format(time.RFC3339)
-			if err := s.repo.SaveAccounts(accounts); err != nil {
-				return model.Account{}, err
-			}
-			return accounts[i], nil
+	now := time.Now()
+	updated := make([]model.Account, 0, len(inputs))
+	for _, input := range inputs {
+		name := strings.TrimSpace(input.Name)
+		if name == "" {
+			return nil, fmt.Errorf("account name is required")
 		}
+		i := slices.IndexFunc(accounts, func(a model.Account) bool { return strings.EqualFold(a.Name, name) })
+		if i < 0 {
+			return nil, fmt.Errorf("account '%s' not found", name)
+		}
+		amount, err := money.Parse(input.Amount)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		recordBalance(&accounts[i], amount, now)
+		updated = append(updated, accounts[i])
 	}
-
-	return model.Account{}, fmt.Errorf("account '%s' not found", accountName)
+	if err := s.repo.SaveAccounts(accounts); err != nil {
+		return nil, err
+	}
+	return updated, nil
 }
 
 func applyAccountDeltaToFile(accounts []model.Account, accountName, currency string, deltaMinor int64, now string) error {

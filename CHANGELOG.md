@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `coinw -f` opens fzf to look up past purchases by note and see their saved categories.
 - `coinw overview` is a shortcut for `coinw report overview`, with Tab completion
   for saved categories, report ranges, and flags.
+- `coinw account update-all` records a balance for every account in one session.
+  `coinw report account` now shows opening balances and each manual update by month
+  alongside current balances and totals.
+- `coinw account add` and `coinw account update` open their forms directly and
+  accept account details as positional arguments.
 
 ## [0.3.0] - 2026-11-05
 

@@ -34,7 +34,7 @@ var reportCmd = &cobra.Command{
 	Long: `Show reports.
 
 Subcommands:
-  account                           account balances and totals
+  account                           current balances, totals, and monthly balance history
   overview [category] <range>       category breakdown, budget, and totals for a range
   transactions [category] <range>   transactions in a range, optionally for one category`,
 	Args: cobra.ArbitraryArgs,
@@ -125,7 +125,7 @@ func runOverview(cmd *cobra.Command, args []string) error {
 
 var reportAccountCmd = &cobra.Command{
 	Use:     "account",
-	Short:   "Show account balances and totals",
+	Short:   "Show current account balances, totals, and monthly balance history",
 	Example: `  coinw report account`,
 	Args:    cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -145,6 +145,7 @@ func runAccountReport() error {
 	fmt.Println()
 	printTotalBalancesReport(accounts)
 	fmt.Println()
+	printMonthlyBalanceHistory(accounts)
 
 	return nil
 }
@@ -207,6 +208,46 @@ func printTotalBalancesReport(accounts []model.Account) {
 		},
 		rows,
 	)
+}
+
+func printMonthlyBalanceHistory(accounts []model.Account) {
+	fmt.Println(reportSubSectionStyle.Render("Monthly Balance History"))
+	type entry struct {
+		model.BalanceRecord
+		account, currency string
+	}
+	months := make(map[string][]entry)
+	for _, account := range accounts {
+		for _, record := range account.BalanceHistory {
+			month := record.RecordedAt.Format("2006-01")
+			months[month] = append(months[month], entry{record, account.Name, account.Currency})
+		}
+	}
+	if len(months) == 0 {
+		fmt.Println("  No balances recorded yet. Run 'coinw account update-all' to record this month.")
+		return
+	}
+	for _, month := range slices.Backward(slices.Sorted(maps.Keys(months))) {
+		fmt.Println()
+		fmt.Println(reportMonthStyle.Render(month))
+		entries := months[month]
+		slices.SortStableFunc(entries, func(a, b entry) int {
+			if order := b.RecordedAt.Compare(a.RecordedAt); order != 0 {
+				return order
+			}
+			return strings.Compare(a.account, b.account)
+		})
+		rows := make([]table.Row, 0, len(entries))
+		for _, e := range entries {
+			rows = append(rows, table.Row{e.RecordedAt.Format("2006-01-02 15:04:05"), e.account, e.currency, money.Format(e.BalanceMinor)})
+		}
+		tui.RenderTable([]table.Column{
+			{Title: "RECORDED", Width: 19},
+			{Title: "ACCOUNT", Width: 24},
+			{Title: "CUR", Width: 5},
+			{Title: "BALANCE", Width: 14},
+		}, rows)
+	}
 }
 
 func printCategorySection(transactions, shareBase []model.Transaction, start, end time.Time, now time.Time, category string) error {

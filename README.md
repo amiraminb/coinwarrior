@@ -12,11 +12,12 @@ Local-first CLI tool for tracking personal finances.
   one's date, category, amount, and type
 - Interactive transaction editing: `coinw edit` (category is chosen from a list)
 - Interactive transaction deletion: `coinw delete`
-- Interactive account management: `coinw account`
+- Account management: `coinw account add` and `coinw account update` (or `coinw account` for the menu)
 - Category management: `coinw category list|add|rename|delete`
 - Monthly overall and category budgets with independent rollover: `coinw budget`
 - Recurring transactions with flags and TUI fallback: `coinw recurring list|add|edit|delete|generate`
-- Account balances report: `coinw report account`
+- Monthly balance check-in for all accounts: `coinw account update-all`
+- Current and historical account balances: `coinw report account`
 - Range overview report: `coinw overview [category] <range>` (also `coinw report overview`)
 - Transactions report: `coinw report transactions [category] <range>`
 
@@ -89,7 +90,7 @@ coinw init
 - Add at least one account:
 
 ```bash
-coinw account
+coinw account add
 ```
 
 - Add a transaction:
@@ -241,11 +242,39 @@ to just that category. Other categories' zero-value rows are omitted:
 coinw report overview <category> <range>
 ```
 
-- Show account balances:
+## Account Balances
+
+Run `coinw account add` to open the add form, or `coinw account update` to pick
+an account and enter its balance. You can also supply the details directly:
 
 ```bash
+coinw account add "Travel Savings" USD 250
+coinw account update "Travel Savings" 325.50
+coinw account update "Credit Card" -- -45.75
+```
+
+Omit trailing arguments to be prompted for them. Tab after `coinw account update `
+suggests saved account names. Use `--` before a negative balance on the command line.
+
+To record all your balances for the month in one sitting:
+
+```bash
+coinw account update-all
 coinw report account
 ```
+
+`update-all` prompts once per account. Enter a balance from your statement, or
+press Enter to record the displayed balance. The balances are saved together
+after the last account; Esc or Ctrl+C cancels the whole check-in.
+
+`coinw report account` shows live balances and totals by currency, followed by
+**Monthly Balance History**, newest month first. Each opening balance and manual
+update gets a dated row, including updates made through `coinw account` to just
+one account. Updating twice in the same month keeps both entries. Later
+transactions change the live balance without changing those records.
+
+For existing accounts, history starts with your next manual update. Earlier
+balances weren't stored and can't be recovered from the account report.
 
 ## Recurring Transactions
 

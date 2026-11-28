@@ -2,10 +2,12 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/amiraminb/coinwarrior/internal/model"
 	"github.com/amiraminb/coinwarrior/internal/money"
+	"github.com/amiraminb/coinwarrior/internal/service"
 	tea "github.com/charmbracelet/bubbletea"
 )
 
@@ -16,9 +18,10 @@ type (
 )
 
 const (
-	accountActionAdd    accountAction = "add"
-	accountActionUpdate accountAction = "update"
-	accountActionQuit   accountAction = "quit"
+	accountActionAdd       accountAction = "add"
+	accountActionUpdate    accountAction = "update"
+	accountActionUpdateAll accountAction = "update-all"
+	accountActionQuit      accountAction = "quit"
 )
 
 const (
@@ -136,12 +139,7 @@ func (m accountAddModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.openingBalanceInput = m.openingBalanceInput[:len(m.openingBalanceInput)-1]
 				}
 			default:
-				if len(msg.String()) == 1 {
-					ch := msg.String()
-					if (ch >= "0" && ch <= "9") || ch == "." {
-						m.openingBalanceInput += ch
-					}
-				}
+				m.openingBalanceInput += balanceInputText(msg)
 			}
 		}
 	}
@@ -155,6 +153,19 @@ func (m accountUpdateModel) labels() []string {
 		labels[i] = fmt.Sprintf("%s (%s %s)", account.Name, account.Currency, money.Format(account.BalanceMinor))
 	}
 	return labels
+}
+
+// Bubble Tea can deliver a typed or pasted amount as several runes in one key.
+func balanceInputText(msg tea.KeyMsg) string {
+	if msg.Type != tea.KeyRunes || msg.Alt {
+		return ""
+	}
+	for _, r := range msg.Runes {
+		if (r < '0' || r > '9') && r != '.' && r != '-' && r != ',' {
+			return ""
+		}
+	}
+	return string(msg.Runes)
 }
 
 func (m accountUpdateModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -204,12 +215,9 @@ func (m accountUpdateModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.amountInput = m.amountInput[:len(m.amountInput)-1]
 				}
 			default:
-				if len(msg.String()) == 1 {
-					ch := msg.String()
-					if (ch >= "0" && ch <= "9") || ch == "." || ch == "-" {
-						m.amountInput += ch
-						m.errMessage = ""
-					}
+				if text := balanceInputText(msg); text != "" {
+					m.amountInput += text
+					m.errMessage = ""
 				}
 			}
 		case accountUpdateStepConfirm:
@@ -309,8 +317,10 @@ func RunAccountAction() error {
 		_, err := RunAccountAdd()
 		return err
 	case accountActionUpdate:
-		_, err := runAccountUpdateInteractive()
+		_, err := RunAccountUpdate()
 		return err
+	case accountActionUpdateAll:
+		return RunAccountUpdateAll()
 	case accountActionQuit:
 		return nil
 	default:
@@ -323,6 +333,7 @@ func runAccountMenuInteractive() (accountAction, error) {
 	items := []selectionItem[accountAction]{
 		{label: "Add account", value: accountActionAdd},
 		{label: "Update account balance", value: accountActionUpdate},
+		{label: "Update all account balances", value: accountActionUpdateAll},
 		{label: "Quit", value: accountActionQuit},
 	}
 	action, _, err := runSelection("Account", "Choose an action:", items)
@@ -332,33 +343,37 @@ func runAccountMenuInteractive() (accountAction, error) {
 	return action, nil
 }
 
-func RunAccountAdd() (bool, error) {
-	model := newAccountAddModel()
-	p := tea.NewProgram(model)
-
-	finalModel, err := p.Run()
-	if err != nil {
-		return false, err
+func RunAccountAdd(args ...string) (bool, error) {
+	m := newAccountAddModel()
+	if len(args) >= 1 {
+		m.nameInput = strings.TrimSpace(args[0])
+		if m.nameInput == "" {
+			return false, fmt.Errorf("account name is required")
+		}
+		m.step = accountStepCurrency
+	}
+	if len(args) >= 2 {
+		m.currencyInput = strings.TrimSpace(args[1])
+		if m.currencyInput == "" {
+			return false, fmt.Errorf("currency is required")
+		}
+		m.step = accountStepOpeningBalance
+	}
+	if len(args) == 3 {
+		m.openingBalanceInput = args[2]
+	} else {
+		final, err := tea.NewProgram(m).Run()
+		if err != nil {
+			return false, err
+		}
+		m = final.(accountAddModel)
+		if m.step != accountStepDone {
+			fmt.Println("account add cancelled")
+			return false, nil
+		}
 	}
 
-	result := finalModel.(accountAddModel)
-	name := strings.TrimSpace(result.nameInput)
-	if name == "" {
-		fmt.Println("account add cancelled")
-		return false, nil
-	}
-
-	currency := strings.TrimSpace(result.currencyInput)
-	if currency == "" {
-		currency = "CAD"
-	}
-
-	openingBalance := strings.TrimSpace(result.openingBalanceInput)
-	if openingBalance == "" {
-		openingBalance = "0"
-	}
-
-	account, err := Svc.AddAccount(name, currency, openingBalance)
+	account, err := Svc.AddAccount(m.nameInput, m.currencyInput, m.openingBalanceInput)
 	if err != nil {
 		return false, err
 	}
@@ -367,32 +382,84 @@ func RunAccountAdd() (bool, error) {
 	return true, nil
 }
 
-func runAccountUpdateInteractive() (bool, error) {
-	accounts, err := Repo.LoadAccounts()
-	if err != nil {
-		return false, err
-	}
-	if len(accounts) == 0 {
-		return false, fmt.Errorf("no accounts available; create one with 'coinw account'")
+func RunAccountUpdate(args ...string) (bool, error) {
+	var name, amount string
+	if len(args) == 2 {
+		name, amount = args[0], args[1]
+	} else {
+		accounts, err := Svc.LoadAccounts()
+		if err != nil {
+			return false, err
+		}
+		if len(accounts) == 0 {
+			return false, fmt.Errorf("no accounts available; create one with 'coinw account add'")
+		}
+		m := newAccountUpdateModel(accounts)
+		if len(args) == 1 {
+			i := slices.IndexFunc(accounts, func(a model.Account) bool { return strings.EqualFold(a.Name, strings.TrimSpace(args[0])) })
+			if i < 0 {
+				return false, fmt.Errorf("account '%s' not found", args[0])
+			}
+			m.cursor, m.selectedAccount, m.step = i, accounts[i], accountUpdateStepAmount
+		}
+		final, err := tea.NewProgram(m).Run()
+		if err != nil {
+			return false, err
+		}
+		result := final.(accountUpdateModel)
+		if !result.confirmed {
+			fmt.Println("account update cancelled")
+			return false, nil
+		}
+		name, amount = result.selectedAccount.Name, result.amountInput
 	}
 
-	p := tea.NewProgram(newAccountUpdateModel(accounts))
-	finalModel, err := p.Run()
-	if err != nil {
-		return false, err
-	}
-
-	result := finalModel.(accountUpdateModel)
-	if !result.confirmed || strings.TrimSpace(result.selectedAccount.Name) == "" {
-		fmt.Println("account update cancelled")
-		return false, nil
-	}
-
-	account, err := Svc.UpdateAccountBalance(result.selectedAccount.Name, result.amountInput)
+	account, err := Svc.UpdateAccountBalance(name, amount)
 	if err != nil {
 		return false, err
 	}
 
 	fmt.Printf("account updated: %s (%s %s)\n", account.Name, account.Currency, money.Format(account.BalanceMinor))
 	return true, nil
+}
+
+func RunAccountUpdateAll() error {
+	accounts, err := Svc.LoadAccounts()
+	if err != nil {
+		return err
+	}
+	if len(accounts) == 0 {
+		return fmt.Errorf("no accounts available; create one with 'coinw account'")
+	}
+
+	inputs := make([]service.AccountBalanceInput, 0, len(accounts))
+	for i, account := range accounts {
+		current := money.Format(account.BalanceMinor)
+		title := fmt.Sprintf("Update all account balances (%d/%d)\nEnter accepts the displayed balance. All balances are saved after the last account.", i+1, len(accounts))
+		prompt := fmt.Sprintf("%s (%s) — new balance [%s]: ", account.Name, account.Currency, current)
+		amount, ok, err := runTextPrompt(title, prompt, "", func(s string) error {
+			if s == "" {
+				return nil
+			}
+			_, err := money.Parse(s)
+			return err
+		})
+		if err != nil {
+			return err
+		}
+		if !ok {
+			fmt.Println("account update cancelled")
+			return nil
+		}
+		if amount == "" {
+			amount = current
+		}
+		inputs = append(inputs, service.AccountBalanceInput{Name: account.Name, Amount: amount})
+	}
+
+	if _, err := Svc.UpdateAccountBalances(inputs); err != nil {
+		return err
+	}
+	fmt.Printf("Recorded balances for %d account(s). View them with 'coinw report account'.\n", len(inputs))
+	return nil
 }

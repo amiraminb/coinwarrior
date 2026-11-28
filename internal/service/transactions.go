@@ -338,6 +338,9 @@ func revertTransactionEffect(accounts []model.Account, tx model.Transaction, now
 func cloneAccounts(accounts []model.Account) []model.Account {
 	cloned := make([]model.Account, len(accounts))
 	copy(cloned, accounts)
+	for i := range cloned {
+		cloned[i].BalanceHistory = slices.Clone(cloned[i].BalanceHistory)
+	}
 	return cloned
 }
 

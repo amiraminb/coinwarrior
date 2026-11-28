@@ -1,5 +1,7 @@
 package model
 
+import "time"
+
 type Transaction struct {
 	ID          string   `json:"id"`
 	Type        string   `json:"type"`
@@ -17,10 +19,16 @@ type Transaction struct {
 }
 
 type Account struct {
-	Name         string `json:"name"`
-	Currency     string `json:"currency"`
-	BalanceMinor int64  `json:"balance_minor"`
-	UpdatedAt    string `json:"updated_at"`
+	Name           string          `json:"name"`
+	Currency       string          `json:"currency"`
+	BalanceMinor   int64           `json:"balance_minor"`
+	UpdatedAt      string          `json:"updated_at"`
+	BalanceHistory []BalanceRecord `json:"balance_history,omitempty"`
+}
+
+type BalanceRecord struct {
+	RecordedAt   time.Time `json:"recorded_at"`
+	BalanceMinor int64     `json:"balance_minor"`
 }
 
 type RecurringRule struct {

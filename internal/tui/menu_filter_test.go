@@ -196,7 +196,7 @@ func TestFilteredAccountAndTransactionUseOriginalRecords(t *testing.T) {
 	accounts := []model.Account{{Name: "Checking", Currency: "CAD"}, {Name: "Savings", Currency: "USD", BalanceMinor: 12345}}
 	account, _ := newAccountUpdateModel(accounts).Update(keyRunes("sav"))
 	account, _ = account.Update(keyPress("enter"))
-	if got := account.(accountUpdateModel); got.step != accountUpdateStepAmount || got.selectedAccount != accounts[1] {
+	if got := account.(accountUpdateModel); got.step != accountUpdateStepAmount || !reflect.DeepEqual(got.selectedAccount, accounts[1]) {
 		t.Fatalf("filtered account selection lost record identity: %+v", got)
 	}
 
